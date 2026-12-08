@@ -1,81 +1,63 @@
-# Autonomous Vehicle Platform (AV-CPP2025)
+# Autonomous Vehicle Platform (AV-CPP2026)
+
 Senior Design Project – Cal Poly Pomona (EGR 4820 / 4830)
 
-This repository contains the software for an autonomous ground vehicle platform developed at California State Polytechnic University, Pomona. While the system retains legacy remote-piloting functionality, the primary focus is now on autonomous perception, sensing, and vehicle control.
-
-The platform integrates ROS2, LiDAR-based object detection, a camera with YOLO-based computer vision, onboard sensor fusion, and Arduino-based actuator subsystems. A Windows client application is included for system monitoring and optional manual override.
+AV-CPP2026 is Cal Poly Pomona’s senior design project for an autonomous ground vehicle. This repository brings together the onboard ROS 2 software for perception, localization, and vehicle control, the Arduino firmware for drive and lighting, and the Windows and browser tools used to monitor and test the vehicle. The platform supports autonomous waypoint following and manual driving from the Windows client.
 
 ---
 
 ## Project Overview
 
-The autonomous vehicle platform consists of:
-
-- ROS2 nodes for LiDAR processing, camera inference, localization, and decision-making  
-- A redesigned TCP protocol supporting bidirectional communication  
-- Arduino microcontroller subsystems for steering, throttle, lighting, and telemetry  
-- An RTSP video pipeline from the onboard camera  
-- A Windows GUI client for viewing vehicle status and optionally controlling the vehicle  
-- Documentation describing setup, system behavior, and workflows (in `Documentation/2025/`)
-
-This repository forms a modular foundation for continued development of autonomous navigation capabilities.
+- **Vehicle software.** The [`vehicle_core`](Vehicle/src/vehicle_core/) package handles vehicle modes, drive arbitration, TCP telemetry and commands, and the I²C connection to the Arduino controllers. Base bringup starts LiDAR scanning, GPS, Ackermann wheel odometry, EKF localization, camera capture, raw RTSP video, and a pure-pursuit autopilot that follows a KML waypoint route.
+- **Mapping and navigation.** `slam.launch.py` starts SLAM Toolbox and Nav2. Its bridge from Nav2 velocity commands to the drive arbiter is disabled by default. `map_localization.launch.py` starts the map server and AMCL for localization against saved occupancy grids in [`maps/`](maps/).
+- **Perception.** The separately launched [`object_detector`](Vehicle/src/object_detector/) package clusters LiDAR scans and publishes obstacle information used by the drive arbiter for slowing and stopping. [`computer_vision`](Vehicle/src/computer_vision/) provides a separate YOLOv8 Nano component that publishes camera detections and annotated images.
+- **Operator tools.** [`TCPClient`](TCPClient/) is a Windows GUI for telemetry, manual driving, autopilot controls, and optional FFmpeg-based RTSP viewing. [`web_visualizer`](web_visualizer/) contains browser views for GPS, LiDAR scans, LiDAR detections, and raw or annotated camera feeds.
+- **Microcontroller firmware.** The Arduino sketches in [`Subsystems`](Subsystems/) control steering, throttle, braking, and lights over I²C. The drive controller reports measured speed and steering position back to the onboard software.
 
 ---
 
 ## Repository Structure
 
 ```text
-AV-CPP2025/
-│
-├── Vehicle/                 # ROS2 workspace for autonomous perception & control
-│   ├── src/
-│   │   ├── vehicle_core/    # Core vehicle node (TCP, mode/state, drive arbiter)
-│   │   ├── object_detection/ # LiDAR clustering and safety zone logic
-│   │   └── computer_vision/ # Camera input, YOLO inference, RTSP streamer
-│   └── build/ install/      # ROS2 build outputs
-│
-├── TCPClient/               # Windows GUI client
-│   ├── src/
-│   ├── Shared/              # Shared networking definitions (Keys.h)
-│   ├── Dependencies/        # FFmpeg DLLs for RTSP support
-│   └── build/               # Compiled TCPClient.exe
-│
-├── Subsystems/              # Arduino firmware for hardware subsystems
-│   ├── DriveSubsystem/
-│   └── LightingSubsystem/
-│
-├── Shared/                  # Shared headers used by both vehicle and client code
-│
-└── Documentation/
-    └── 2025/                # Setup Guide, User Guide, and Final Report
-
-## Software Components
-### Vehicle Software (ROS2)
-
-The Orange Pi 5 runs the ROS2 system, which includes:
-- LiDAR object detection and classification
-- Camera acquisition and YOLOv8-Nano inference
-- RTSP video streaming
-- EKF-based localization (GPS, IMU, odometry)
-- Drive arbitration and safety-zone braking logic
-- Support for manual override through TCP messages
-These components collectively form the autonomous perception and control stack.
-
-### TCP Client (Windows)
-
-A GUI application that provides:
-- Real-time vehicle status monitoring
-- Optional manual teleoperation
-- Integrated RTSP video viewing
-- Local or remote (FRP-based) connectivity
-The client is intended primarily for testing, debugging, and validation.
-
-Microcontroller Subsystems
-
-Arduino boards handle deterministic, low-level hardware operations:
-- Steering, throttle, odomtery and brakes
-- Lighting control
-Telemetry reporting (IMU, battery, speed)
+AV-CPP2026/
+├── Vehicle/                            # ROS 2 workspace
+│   └── src/
+│       ├── vehicle_core/               # Onboard control, sensors, TCP server, and RTSP
+│       │   ├── launch/                 # Base bringup, SLAM/Nav2, and saved-map localization
+│       │   ├── cfg/                    # ROS parameters for vehicle and navigation nodes
+│       │   ├── behavior_trees/         # Nav2 behavior trees for Ackermann steering
+│       │   ├── data/                   # KML waypoint route
+│       │   ├── msg/                    # Custom ROS messages
+│       │   ├── srv/                    # Custom ROS services
+│       │   ├── urdf/                   # Vehicle model and sensor frames
+│       │   └── rviz/                   # RViz configuration
+│       ├── computer_vision/            # YOLO inference and annotated camera images
+│       ├── object_detector/            # LiDAR clustering and obstacle reporting
+│       ├── ldlidar_stl_ros2/            # External LiDAR driver
+│       ├── geometry_tutorials/         # External ROS geometry tutorials
+│       ├── tf_tree_terminal/           # External transform-tree tool
+│       └── twist_to_internal_drive.py  # Optional Nav2-to-drive command bridge
+├── TCPClient/                          # Windows operator application
+│   ├── src/                            # GUI, vehicle connection, and RTSP playback
+│   ├── assets/                         # Client fonts
+│   ├── cmake/                          # Dependency configuration
+│   └── Dependencies/                   # Third-party client dependencies
+├── Subsystems/                         # Arduino firmware
+│   ├── drive_subsystem/
+│   │   └── DriveSubsystem/
+│   │       └── DriveSubsystem.ino        # Steering, throttle, braking, and drive feedback
+│   └── lighting_subsystem/
+│       └── LightingSubsystem.ino        # Vehicle lights
+├── Shared/                             # Headers shared by the vehicle and TCP client
+├── maps/                               # Saved occupancy grids (.pgm and .yaml)
+├── web_visualizer/                     # Browser dashboards and Python web server
+├── Documentation/                      # Guides, reports, and wiring references
+│   └── 2025/                           # 2025 setup guide, user guide, and final report
+├── CMakeLists.txt                      # Desktop client build entry point
+├── CMakePresets.json                   # Build presets, including Windows MinGW
+├── start_d300_lidar.sh                 # Standalone LiDAR startup script
+└── start_mapping_october_2.sh          # Standalone SLAM Toolbox startup script
+```
 
 ## Setup ##
 
@@ -99,10 +81,9 @@ This includes:
 
 ## Credits
 
-Carson Quesada
-Justin Cortes
-Justin Ortiz
-Jielsen Travis Cangco
+Mohammad Khan
+Jaiden Phung
+Eric Reynosa
 Advisor: Dr. Tamer Omar
 
 This project is intended for academic and research use within EGR 4820/4830.
