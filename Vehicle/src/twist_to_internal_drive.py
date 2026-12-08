@@ -44,12 +44,12 @@ class TwistToInternalDrive(Node):
         self.declare_parameter('max_speed_mps', 0.20)
 
         # Lowest speed sent to the vehicle while Nav2 is asking to move.
-        self.declare_parameter('min_drive_speed_mps', 0.02)
+        self.declare_parameter('min_drive_speed_mps', 0.5)
         # |linear.x| below this is treated as "stop".
         self.declare_parameter('stop_speed_threshold_mps', 0.02)
 
         # Confirm the real mechanical limit first.
-        self.declare_parameter('max_steer_rad', 0.25)
+        self.declare_parameter('max_steer_rad', 0.3)
 
         self.declare_parameter('command_timeout_s', 0.30)
         self.declare_parameter('publish_rate_hz', 20.0)
