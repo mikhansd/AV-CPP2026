@@ -2,17 +2,17 @@
 
 Senior Design Project – Cal Poly Pomona (EGR 4820 / 4830)
 
-AV-CPP2026 is Cal Poly Pomona’s senior design project for an autonomous ground vehicle. This repository brings together the onboard ROS 2 software for perception, localization, and vehicle control, the Arduino firmware for drive and lighting, and the Windows and browser tools used to monitor and test the vehicle. The platform supports autonomous waypoint following and manual driving from the Windows client.
+AV-CPP2026 is Cal Poly Pomona’s senior design project for an autonomous ground vehicle. The ROS 2 software builds maps from LiDAR scans, localizes the vehicle on saved maps, and supports navigation with Nav2 and a waypoint-following autopilot. The repository also includes the Arduino firmware and operator tools used to drive, monitor, and test the vehicle.
 
 ---
 
 ## Project Overview
 
-- **Vehicle software.** The [`vehicle_core`](Vehicle/src/vehicle_core/) package handles vehicle modes, drive arbitration, TCP telemetry and commands, and the I²C connection to the Arduino controllers. Base bringup starts LiDAR scanning, GPS, Ackermann wheel odometry, EKF localization, camera capture, raw RTSP video, and a pure-pursuit autopilot that follows a KML waypoint route.
-- **Mapping and navigation.** `slam.launch.py` starts SLAM Toolbox and Nav2. Its bridge from Nav2 velocity commands to the drive arbiter is disabled by default. `map_localization.launch.py` starts the map server and AMCL for localization against saved occupancy grids in [`maps/`](maps/).
-- **Perception.** The separately launched [`object_detector`](Vehicle/src/object_detector/) package clusters LiDAR scans and publishes obstacle information used by the drive arbiter for slowing and stopping. [`computer_vision`](Vehicle/src/computer_vision/) provides a separate YOLOv8 Nano component that publishes camera detections and annotated images.
-- **Operator tools.** [`TCPClient`](TCPClient/) is a Windows GUI for telemetry, manual driving, autopilot controls, and optional FFmpeg-based RTSP viewing. [`web_visualizer`](web_visualizer/) contains browser views for GPS, LiDAR scans, LiDAR detections, and raw or annotated camera feeds.
-- **Microcontroller firmware.** The Arduino sketches in [`Subsystems`](Subsystems/) control steering, throttle, braking, and lights over I²C. The drive controller reports measured speed and steering position back to the onboard software.
+- **Mapping.** SLAM Toolbox builds an occupancy grid from LiDAR scans as the vehicle moves. Saved maps are stored in [`maps/`](maps/) as paired `.pgm` and `.yaml` files.
+- **Localization.** Base bringup runs GPS and Ackermann wheel odometry with an extended Kalman filter for the vehicle’s local pose estimate. [`map_localization.launch.py`](Vehicle/src/vehicle_core/launch/map_localization.launch.py) starts the map server and AMCL to estimate the vehicle’s pose on a saved map.
+- **Navigation.** [`slam.launch.py`](Vehicle/src/vehicle_core/launch/slam.launch.py) starts Nav2 alongside SLAM Toolbox for route planning and navigation. The bridge that forwards Nav2 commands to the drive arbiter is disabled by default. The onboard pure-pursuit autopilot follows a [KML waypoint route](Vehicle/src/vehicle_core/data/Vehicle_Path.kml).
+- **Vehicle control.** The [`vehicle_core`](Vehicle/src/vehicle_core/) package handles vehicle modes, drive arbitration, and TCP telemetry and commands. The Arduino firmware in [`Subsystems/`](Subsystems/) controls steering, throttle, braking, and lights over I²C and reports drive feedback.
+- **Operator tools.** [`TCPClient`](TCPClient/) provides a Windows GUI for telemetry, manual driving, and autopilot control. [`web_visualizer`](web_visualizer/) includes browser views for checking GPS fixes and LiDAR scans.
 
 ---
 
@@ -22,7 +22,7 @@ AV-CPP2026 is Cal Poly Pomona’s senior design project for an autonomous ground
 AV-CPP2026/
 ├── Vehicle/                            # ROS 2 workspace
 │   └── src/
-│       ├── vehicle_core/               # Onboard control, sensors, TCP server, and RTSP
+│       ├── vehicle_core/               # Onboard mapping, localization, navigation, and control
 │       │   ├── launch/                 # Base bringup, SLAM/Nav2, and saved-map localization
 │       │   ├── cfg/                    # ROS parameters for vehicle and navigation nodes
 │       │   ├── behavior_trees/         # Nav2 behavior trees for Ackermann steering
@@ -31,14 +31,12 @@ AV-CPP2026/
 │       │   ├── srv/                    # Custom ROS services
 │       │   ├── urdf/                   # Vehicle model and sensor frames
 │       │   └── rviz/                   # RViz configuration
-│       ├── computer_vision/            # YOLO inference and annotated camera images
-│       ├── object_detector/            # LiDAR clustering and obstacle reporting
 │       ├── ldlidar_stl_ros2/            # External LiDAR driver
 │       ├── geometry_tutorials/         # External ROS geometry tutorials
 │       ├── tf_tree_terminal/           # External transform-tree tool
 │       └── twist_to_internal_drive.py  # Optional Nav2-to-drive command bridge
 ├── TCPClient/                          # Windows operator application
-│   ├── src/                            # GUI, vehicle connection, and RTSP playback
+│   ├── src/                            # GUI, vehicle networking, and monitoring
 │   ├── assets/                         # Client fonts
 │   ├── cmake/                          # Dependency configuration
 │   └── Dependencies/                   # Third-party client dependencies
@@ -59,16 +57,6 @@ AV-CPP2026/
 └── start_mapping_october_2.sh          # Standalone SLAM Toolbox startup script
 ```
 
-## Setup ##
-
-This repository depends on the existence of other repositories (as packages in ROS) within the ROS workspace in the directory `Vehicle/`.
-To automatically load these repositories, set the working directory to `Vehicle/` and use `vcs` to import them like so:
-
-```bash
-cd Vehicle/
-vcs import < av_cpp2026.repos
-```
-
 ## Documentation
 
 Detailed instructions for setup, development workflow, and runtime operation are located in:
@@ -81,9 +69,9 @@ This includes:
 
 ## Credits
 
-Mohammad Khan
-Jaiden Phung
-Eric Reynosa
-Advisor: Dr. Tamer Omar
+- Mohammad Khan
+- Jaiden Phung
+- Eric Reynosa
+- Dr. Tamer Omar (advisor)
 
 This project is intended for academic and research use within EGR 4820/4830.
