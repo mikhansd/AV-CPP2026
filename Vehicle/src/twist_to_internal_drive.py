@@ -41,7 +41,7 @@ class TwistToInternalDrive(Node):
         self.declare_parameter('controller_name', 'nav2')
 
         self.declare_parameter('wheelbase_m', 0.8128)
-        self.declare_parameter('max_speed_mps', 0.20)
+        self.declare_parameter('max_speed_mps', 1.0)
 
         # Lowest speed sent to the vehicle while Nav2 is asking to move.
         self.declare_parameter('min_drive_speed_mps', 0.5)

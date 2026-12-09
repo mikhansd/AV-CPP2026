@@ -170,7 +170,7 @@ void loop() {
   }
 
   // Steering: target already latched when command updated
-  steer.update(dt_s);
+  steer.update(dt_s, !safe_stop);
 
   // ---------- 5. Build status and send to I2C layer ----------
   DriveStatus status{};

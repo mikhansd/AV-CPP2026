@@ -9,7 +9,7 @@ ackermann_odometry_node:
     base_frame: base_link
 
     # DriveFeedback reports rear-drive-wheel speed and measured steering angle.
-    steering_angle_scale: 0.6
+    steering_angle_scale: 0.3
     steering_angle_offset_rad: 0.0
     max_abs_steering_angle_rad: 0.5
     speed_deadband_mps: 0.02
@@ -17,7 +17,7 @@ ackermann_odometry_node:
 
     # Publish the local odom -> base_link transform. The GPS-enabled EKF
     # uses world_frame: map and publishes the complementary map -> odom.
-    publish_tf: true
+    publish_tf: false
 
     # Initial estimates; tune from recorded straight and constant-radius runs.
     pose_xy_stddev_m: 0.10
