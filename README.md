@@ -60,7 +60,7 @@ AV-CPP2026/
 ## Documentation
 
 Detailed instructions for setup, development workflow, and runtime operation are located in:
-'Documentation/2025/'
+'Documentation/2026/'
 This includes:
 - Setup Guide
 - User Guide

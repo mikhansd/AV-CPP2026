@@ -10,40 +10,48 @@ void SteerController::begin() {
   pinMode(RPWM_, OUTPUT);
   pinMode(LPWM_, OUTPUT);
   pinMode(EN_, OUTPUT);
+
+  analogWrite(RPWM_, 0);
+  analogWrite(LPWM_, 0);
+  digitalWrite(EN_, LOW);
 }
 
-void SteerController::update(float dt_s) {
-  // Get measured steering
-  int adc  = analogRead(FEEDBACK_);
+void SteerController::update(float dt_s, bool actuator_enabled) {
+  int adc = analogRead(FEEDBACK_);
   currSteerPos_rad_ = adc2Rad(adc);
 
-  // PI controller
+  if (!actuator_enabled) {
+    analogWrite(LPWM_, 0);
+    analogWrite(RPWM_, 0);
+    digitalWrite(EN_, LOW);
+    eIntegral_ = 0.0f;
+    return;
+  }
+
   float error = target_ - currSteerPos_rad_;
   float u = error * kp_ + eIntegral_ * ki_;
   int pwm = clampi((int)u, -PWM_MAX, PWM_MAX);
 
-  // Anti-windup: don't integrate when pinned and pushing further
-  bool atMax = (pwm ==  PWM_MAX) && (error > 0.0f);
+  bool atMax = (pwm == PWM_MAX) && (error > 0.0f);
   bool atMin = (pwm == -PWM_MAX) && (error < 0.0f);
 
   if (!atMax && !atMin) {
     eIntegral_ += error * dt_s;
   }
- 
-  // Apply pwm
+
   int magnitude = abs(pwm);
+
   if (pwm == 0) {
     analogWrite(LPWM_, 0);
     analogWrite(RPWM_, 0);
     digitalWrite(EN_, LOW);
-    return;
   } else if (pwm > 0) {
-    analogWrite(LPWM_, magnitude); // positive -> steer left
+    analogWrite(LPWM_, magnitude);
     analogWrite(RPWM_, 0);
     digitalWrite(EN_, HIGH);
   } else {
     analogWrite(LPWM_, 0);
-    analogWrite(RPWM_, magnitude); // negative -> steer right
+    analogWrite(RPWM_, magnitude);
     digitalWrite(EN_, HIGH);
   }
 }
